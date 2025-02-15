@@ -50,4 +50,33 @@ pub fn main() !void {
 
 // TODO: test addition (and then subtraction)
 
-test "test add" {}
+test "add" {
+    var drum = std.mem.zeroes(Drum);
+    const address: u12 = 0;
+
+    // same signs
+
+    drum.accumulator = 0b00100000000000000000000000000000;
+    drum.memory[0][0] = 0b00100000000000000000000000000000;
+    try add(&drum, address);
+    try std.testing.expectEqual(@as(u32, 0b01000000000000000000000000000000), drum.accumulator);
+
+    // different signs
+
+    // positive accumulator (6 at q=4), negative operand  (-6 at q=4)
+    drum.accumulator = 0b00110000000000000000000000000000;
+    drum.memory[0][0] = 0b11010000000000000000000000000000;
+    try add(&drum, address);
+    try std.testing.expectEqual(@as(u32, 0b00000000000000000000000000000000), drum.accumulator);
+
+    // negative accumulator (-6 at q=4), positive operand (6 at q=4)
+    drum.accumulator = 0b11010000000000000000000000000000;
+    drum.memory[0][0] = 0b00110000000000000000000000000000;
+    try add(&drum, address);
+    try std.testing.expectEqual(@as(u32, 0b00000000000000000000000000000000), drum.accumulator);
+
+    // overflow
+    drum.accumulator = 0b01000000000000000000000000000000;
+    drum.memory[0][0] = 0b01000000000000000000000000000000;
+    try std.testing.expectError(Error.Overflow, add(&drum, address));
+}

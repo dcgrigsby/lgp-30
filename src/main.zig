@@ -20,12 +20,10 @@ fn magnitude(operand: u32) u32 {
     if ((operand & 0b10000000000000000000000000000000) == 0)
         return operand & 0b01111111111111111111111111111111;
 
-    // else
-
-    // 1. Get the complement (flip bits by using ~)
+    // If negative, negate it and call magnitude again
+    // 1. Get the complement (flip bits)
     // 2. Complete the two's complement by adding 1
-    // 3. Mask to get magnitude
-    return (~(operand & 0b01111111111111111111111111111111) + 1) & 0b01111111111111111111111111111111;
+    return magnitude(~operand + 1);
 }
 
 pub fn add(drum: *Drum, address: u12) !void {

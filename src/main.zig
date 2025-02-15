@@ -17,26 +17,28 @@ pub fn bring(drum: *Drum, address: u12) void {
 
 fn magnitude(operand: u32) u32 {
     // mask the sign bit, if 0/positive return magnitude portion
-    if ((operand & 0x80000000) == 0) return operand & 0x7FFFFFFF;
+    if ((operand & 0b10000000000000000000000000000000) == 0)
+        return operand & 0b01111111111111111111111111111111;
 
     // else
 
     // 1. Get the complement (flip bits by using ~)
     // 2. Complete the two's complement by adding 1
     // 3. Mask to get magnitude
-    return (~(operand & 0x7FFFFFFF) + 1) & 0x7FFFFFFF;
+    return (~(operand & 0b01111111111111111111111111111111) + 1) & 0b01111111111111111111111111111111;
 }
 
 pub fn add(drum: *Drum, address: u12) !void {
-    const operand = drum.memory[address >> 6][address & 0x3F];
+    const operand = drum.memory[address >> 6][address & 0b111111];
 
-    // check for overflows, which an only occur when the signs are the same
+    // check for overflows, which can only occur when the signs are the same
 
     // xor the bits, then mask all but the sign bit to see if 0 for same sign
-    if (((drum.accumulator ^ operand) & 0x80000000) == 0) {
+    if (((drum.accumulator ^ operand) & 0b10000000000000000000000000000000) == 0) {
         const accumulator_magnitude = magnitude(drum.accumulator);
         const opperand_mag = magnitude(operand);
-        if (accumulator_magnitude + opperand_mag >= 0x80000000) return Error.Overflow;
+        if (accumulator_magnitude + opperand_mag >= 0b10000000000000000000000000000000)
+            return Error.Overflow;
     }
 
     drum.accumulator +%= operand;

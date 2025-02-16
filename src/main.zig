@@ -1,8 +1,6 @@
 const std = @import("std");
 
-const Error = error{
-    Overflow,
-};
+//#region Types
 
 const Drum = struct {
     accumulator: u32,
@@ -11,8 +9,18 @@ const Drum = struct {
     memory: [64][64]u32,
 };
 
-pub fn bring(drum: *Drum, address: u12) void {
-    drum.accumulator = drum.memory[address >> 6][address & 0x3F];
+const Error = error{
+    Overflow,
+};
+
+//#endregion
+
+//#region Mathematical operations
+
+fn negate(operand: u32) u32 {
+    // 1. Get the complement (flip bits)
+    // 2. Complete the two's complement by adding 1
+    return ~operand + 1;
 }
 
 fn magnitude(operand: u32) u32 {
@@ -20,10 +28,15 @@ fn magnitude(operand: u32) u32 {
     if ((operand & 0b10000000000000000000000000000000) == 0)
         return operand & 0b01111111111111111111111111111111;
 
-    // If negative, negate it and call magnitude again
-    // 1. Get the complement (flip bits)
-    // 2. Complete the two's complement by adding 1
-    return magnitude(~operand + 1);
+    return magnitude(negate(operand));
+}
+
+//#endregion
+
+//#region Drum operations
+
+pub fn bring(drum: *Drum, address: u12) void {
+    drum.accumulator = drum.memory[address >> 6][address & 0x3F];
 }
 
 pub fn add(drum: *Drum, address: u12) !void {
@@ -42,13 +55,19 @@ pub fn add(drum: *Drum, address: u12) !void {
     drum.accumulator +%= operand;
 }
 
+//#endregion
+
 // TODO: add subtract by negating the operand and then adding
+
+//#region Main
 
 pub fn main() !void {
     // var drum = std.mem.zeroes(Drum);
 }
 
-// TODO: test addition (and then subtraction)
+//#endregion
+
+//#region Tests
 
 test "add" {
     var drum = std.mem.zeroes(Drum);
@@ -80,3 +99,5 @@ test "add" {
     drum.memory[0][0] = 0b01000000000000000000000000000000;
     try std.testing.expectError(Error.Overflow, add(&drum, address));
 }
+
+//#endregion

@@ -43,8 +43,8 @@ fn checkForAdditionOverflow(accumulator: u32, operand: u32) bool {
     // xor the bits, then mask all but the sign bit to see if 0 for same sign
     if (((accumulator ^ operand) & 0b10000000000000000000000000000000) == 0) {
         const accumulator_magnitude = magnitude(accumulator);
-        const opperand_mag = magnitude(operand);
-        if (accumulator_magnitude + opperand_mag >= 0b10000000000000000000000000000000)
+        const opperand_magnitude = magnitude(operand);
+        if (accumulator_magnitude + opperand_magnitude >= 0b10000000000000000000000000000000)
             return true;
     }
 
@@ -56,7 +56,9 @@ fn magnitude(operand: u32) u32 {
     if ((operand & 0b10000000000000000000000000000000) == 0)
         return operand & 0b01111111111111111111111111111111;
 
-    return magnitude(negate(operand));
+    return magnitude(
+        negate(operand),
+    );
 }
 
 fn negate(operand: u32) u32 {
@@ -72,27 +74,57 @@ fn negate(operand: u32) u32 {
 pub fn add(drum: *Drum, address: u12) !void {
     const operand = getMemory(drum, address);
 
-    if (checkForAdditionOverflow(getAccumulator(drum), operand))
+    const accumulator = getAccumulator(drum);
+
+    if (checkForAdditionOverflow(accumulator, operand))
         return Error.Overflow;
 
-    setAccumulator(drum, getAccumulator(drum) +% operand);
+    setAccumulator(
+        drum,
+        accumulator +% operand,
+    );
 }
 
 pub fn bringFromMemory(drum: *Drum, address: u12) void {
-    setAccumulator(drum, getMemory(drum, address));
+    const value = getMemory(
+        drum,
+        address,
+    );
+
+    setAccumulator(
+        drum,
+        value,
+    );
 }
 
 pub fn clearAndStore(drum: *Drum, address: u12) void {
-    holdAndStore(drum, address);
-    setMemory(drum, address, 0);
+    holdAndStore(
+        drum,
+        address,
+    );
+
+    setMemory(
+        drum,
+        address,
+        0,
+    );
 }
 
 pub fn holdAndStore(drum: *Drum, address: u12) void {
-    setAccumulator(drum, getMemory(drum, address));
+    const value = getMemory(drum, address);
+
+    setAccumulator(
+        drum,
+        value,
+    );
 }
 
 pub fn subtract(drum: *Drum, address: u12) !void {
-    const operand = getMemory(drum, address);
+    const operand = getMemory(
+        drum,
+        address,
+    );
+
     const negated_operand = negate(operand);
 
     const accumulator = getAccumulator(drum);
@@ -100,7 +132,10 @@ pub fn subtract(drum: *Drum, address: u12) !void {
     if (checkForAdditionOverflow(accumulator, negated_operand))
         return Error.Overflow;
 
-    setAccumulator(drum, accumulator +% negated_operand);
+    setAccumulator(
+        drum,
+        accumulator +% negated_operand,
+    );
 }
 
 //#endregion
@@ -122,9 +157,21 @@ test "add: positive numbers should sum correctly" {
     const address: u12 = 0;
     const value: u32 = 0b00100000000000000000000000000000;
 
-    setAccumulator(&drum, value);
-    setMemory(&drum, address, value);
-    try add(&drum, address);
+    setAccumulator(
+        &drum,
+        value,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        value,
+    );
+
+    try add(
+        &drum,
+        address,
+    );
 
     try std.testing.expectEqual(
         @as(u32, 0b01000000000000000000000000000000),
@@ -138,9 +185,21 @@ test "add: positive and negative numbers should cancel out" {
     const positive: u32 = 0b00100000000000000000000000000000;
     const negative = negate(positive);
 
-    setAccumulator(&drum, positive);
-    setMemory(&drum, address, negative);
-    try add(&drum, address);
+    setAccumulator(
+        &drum,
+        positive,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        negative,
+    );
+
+    try add(
+        &drum,
+        address,
+    );
 
     try std.testing.expectEqual(
         @as(u32, 0),
@@ -154,9 +213,21 @@ test "add: negative and positive numbers should cancel out" {
     const positive: u32 = 0b00100000000000000000000000000000;
     const negative = negate(positive);
 
-    setAccumulator(&drum, negative);
-    setMemory(&drum, address, positive);
-    try add(&drum, address);
+    setAccumulator(
+        &drum,
+        negative,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        positive,
+    );
+
+    try add(
+        &drum,
+        address,
+    );
 
     try std.testing.expectEqual(
         @as(u32, 0),
@@ -169,8 +240,16 @@ test "add: should error on overflow" {
     const address: u12 = 0;
     const large_value: u32 = 0b01000000000000000000000000000000;
 
-    setAccumulator(&drum, large_value);
-    setMemory(&drum, address, large_value);
+    setAccumulator(
+        &drum,
+        large_value,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        large_value,
+    );
 
     try std.testing.expectError(
         Error.Overflow,
@@ -185,12 +264,26 @@ test "clearAndStore: should copy to accumulator and clear memory" {
     const value: u32 = 0b01000000000000000000000000000000;
     const zero: u32 = 0b00000000000000000000000000000000;
 
-    setMemory(&drum, address, value);
+    setMemory(
+        &drum,
+        address,
+        value,
+    );
 
-    clearAndStore(&drum, address);
+    clearAndStore(
+        &drum,
+        address,
+    );
 
-    try std.testing.expectEqual(value, getAccumulator(&drum));
-    try std.testing.expectEqual(zero, getMemory(&drum, address));
+    try std.testing.expectEqual(
+        value,
+        getAccumulator(&drum),
+    );
+
+    try std.testing.expectEqual(
+        zero,
+        getMemory(&drum, address),
+    );
 }
 
 test "holdAndStore: should copy to accumulator and preserve memory" {
@@ -203,8 +296,15 @@ test "holdAndStore: should copy to accumulator and preserve memory" {
 
     holdAndStore(&drum, address);
 
-    try std.testing.expectEqual(value, getAccumulator(&drum));
-    try std.testing.expectEqual(value, getMemory(&drum, address));
+    try std.testing.expectEqual(
+        value,
+        getAccumulator(&drum),
+    );
+
+    try std.testing.expectEqual(
+        value,
+        getMemory(&drum, address),
+    );
 }
 
 test "subtract: same signs should give correct difference" {
@@ -214,19 +314,45 @@ test "subtract: same signs should give correct difference" {
     const value: u32 = 0b00100000000000000000000000000000;
     const negative = negate(value);
 
-    setAccumulator(&drum, value);
-    setMemory(&drum, address, value);
-    try subtract(&drum, address);
+    setAccumulator(
+        &drum,
+        value,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        value,
+    );
+
+    try subtract(
+        &drum,
+        address,
+    );
+
     try std.testing.expectEqual(
         @as(u32, 0b00000000000000000000000000000000), // 0
         getAccumulator(&drum),
     );
 
-    setAccumulator(&drum, negative);
-    setMemory(&drum, address, negative);
-    try subtract(&drum, address);
+    setAccumulator(
+        &drum,
+        negative,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        negative,
+    );
+
+    try subtract(
+        &drum,
+        address,
+    );
+
     try std.testing.expectEqual(
-        @as(u32, 0b00000000000000000000000000000000), // 0
+        @as(u32, 0b00000000000000000000000000000000),
         getAccumulator(&drum),
     );
 }
@@ -239,10 +365,26 @@ test "subtract: positive minus negative should give correct sum" {
     const negative = negate(value);
     const double_value: u32 = 0b01000000000000000000000000000000;
 
-    setAccumulator(&drum, value);
-    setMemory(&drum, address, negative);
-    try subtract(&drum, address);
-    try std.testing.expectEqual(double_value, getAccumulator(&drum));
+    setAccumulator(
+        &drum,
+        value,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        negative,
+    );
+
+    try subtract(
+        &drum,
+        address,
+    );
+
+    try std.testing.expectEqual(
+        double_value,
+        getAccumulator(&drum),
+    );
 }
 
 test "subtract: negative minus positive should give correct negative sum" {
@@ -253,9 +395,22 @@ test "subtract: negative minus positive should give correct negative sum" {
     const negative = negate(value);
     const double_value: u32 = 0b01000000000000000000000000000000;
 
-    setAccumulator(&drum, negative);
-    setMemory(&drum, address, value);
-    try subtract(&drum, address);
+    setAccumulator(
+        &drum,
+        negative,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        value,
+    );
+
+    try subtract(
+        &drum,
+        address,
+    );
+
     try std.testing.expectEqual(
         negate(double_value),
         getAccumulator(&drum),
@@ -269,8 +424,17 @@ test "subtract: should error on overflow" {
     const max_value: u32 = 0b01000000000000000000000000000000;
     const min_value = negate(max_value);
 
-    setAccumulator(&drum, max_value);
-    setMemory(&drum, address, min_value);
+    setAccumulator(
+        &drum,
+        max_value,
+    );
+
+    setMemory(
+        &drum,
+        address,
+        min_value,
+    );
+
     try std.testing.expectError(
         Error.Overflow,
         subtract(&drum, address),
